@@ -1,30 +1,18 @@
-"""
-Task 6: Kruskal's Minimum Spanning Tree (MST) using Union-Find
-From: Greedy Graph Algorithms Lecture (Kruskal & Union-Find)
-Tools: Python
-"""
 
 from typing import Dict, List, Tuple
 
 
 class UnionFind:
-    """Disjoint Set Union (DSU) with path compression and union by rank."""
-
     def __init__(self, vertices: List[str]):
         self.parent: Dict[str, str] = {v: v for v in vertices}
         self.rank: Dict[str, int] = {v: 0 for v in vertices}
 
     def find(self, node: str) -> str:
-        """Find the root representative of the set containing `node`."""
         if self.parent[node] != node:
             self.parent[node] = self.find(self.parent[node])
         return self.parent[node]
 
     def union(self, u: str, v: str) -> bool:
-        """
-        Merge the sets containing `u` and `v`.
-        Returns True if merged, or False if they are already in the same set (cycle).
-        """
         root_u = self.find(u)
         root_v = self.find(v)
 
@@ -46,18 +34,6 @@ def kruskal_mst(
     vertices: List[str],
     edges: List[Tuple[str, str, int]],
 ) -> Tuple[List[Tuple[str, str, int]], int]:
-    """
-    Compute the Minimum Spanning Tree (MST) using Kruskal's greedy algorithm.
-
-    Greedy rule: Pick the lightest cable that does not create a cycle
-    (find(u) != find(v)).
-
-    Time Complexity:  O(E log E)
-    Space Complexity: O(V + E)
-
-    Returns:
-        (mst_edges, total_mst_cost)
-    """
     uf = UnionFind(vertices)
     sorted_edges = sorted(edges, key=lambda edge: edge[2])
 
