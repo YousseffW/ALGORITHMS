@@ -1,47 +1,71 @@
-# Task 5: Bipartite Checker (BFS Coloring)
+from collections import deque
+from typing import Dict, List, Optional, Tuple
 
-## Overview
-An implementation of the **Bipartite Checker** problem using **Breadth-First Search (BFS) 2-Coloring** in Python.
 
-Given a list of people and pairs of conflicts between them, the goal is to split everyone into **two conflict-free teams** (`Team A` and `Team B`) such that no two people who have a conflict end up in the same team—or report if an odd-length conflict cycle makes splitting impossible.
+def split_into_teams(
+    people: List[str],
+    conflicts: List[Tuple[str, str]],
+) -> Tuple[bool, Optional[List[str]], Optional[List[str]], str]:
+    graph: Dict[str, List[str]] = {person: [] for person in people}
+    for u, v in conflicts:
+        if u not in graph:
+            graph[u] = []
+        if v not in graph:
+            graph[v] = []
+        if u == v:
+            return False, None, None, f"Self-conflict detected for '{u}'."
+        graph[u].append(v)
+        graph[v].append(u)
 
-### Key Features:
-- **BFS 2-Coloring**: Assigns alternating colors (`0` and `1`) across each connected component using `collections.deque`.
-- **Disconnected Component Handling**: Iterates over all nodes to handle separate conflict groups cleanly.
-- **Conflict Detection**: Immediately detects odd cycles (or self-conflicts) where two conflicting nodes receive the same color.
+    color: Dict[str, int] = {}
 
----
+    for start in graph:
+        if start in color:
+            continue
 
-## Complexity Analysis
+        color[start] = 0
+        queue = deque([start])
 
-| Metric | Complexity | Notes |
-| :--- | :--- | :--- |
-| **Time Complexity** | $\mathcal{O}(V + E)$ | Visits every person ($V$) and conflict edge ($E$) at most once |
-| **Space Complexity** | $\mathcal{O}(V + E)$ | Stores the adjacency list, color map, and BFS queue |
+        while queue:
+            curr = queue.popleft()
+            for neighbor in graph[curr]:
+                if neighbor not in color:
+                    color[neighbor] = 1 - color[curr]
+                    queue.append(neighbor)
+                elif color[neighbor] == color[curr]:
+                    return (
+                        False,
+                        None,
+                        None,
+                        f"Cannot split into 2 teams: conflict cycle found between '{curr}' and '{neighbor}'.",
+                    )
 
----
+    team_a = [p for p in graph if color[p] == 0]
+    team_b = [p for p in graph if color[p] == 1]
+    return True, team_a, team_b, "Successfully split into two conflict-free teams."
 
-## File Structure
-- `bipartite_checker.py`: BFS 2-coloring implementation (`split_into_teams`) and runnable examples.
 
----
+if __name__ == "__main__":
+    print("=== Example 1: Valid Two-Team Split ===")
+    people_1 = ["Ali", "Sara", "Omar", "Mona", "Youssef", "Nour"]
+    conflicts_1 = [
+        ("Ali", "Sara"),
+        ("Sara", "Omar"),
+        ("Omar", "Mona"),
+        ("Youssef", "Nour"),
+    ]
+    ok, team_a, team_b, msg = split_into_teams(people_1, conflicts_1)
+    print(f"Result: {msg}")
+    if ok:
+        print(f"Team A: {team_a}")
+        print(f"Team B: {team_b}")
 
-## How to Run
-
-```bash
-python bipartite_checker.py
-```
-
----
-
-## Example Output
-
-```text
-=== Example 1: Valid Two-Team Split ===
-Result: Successfully split into two conflict-free teams.
-Team A: ['Ali', 'Omar', 'Youssef']
-Team B: ['Sara', 'Mona', 'Nour']
-
-=== Example 2: Odd Cycle Conflict (Impossible) ===
-Result: Cannot split into 2 teams: conflict cycle found between 'Karim' and 'Hassan'.
-```
+    print("\n=== Example 2: Odd Cycle Conflict (Impossible) ===")
+    people_2 = ["Ahmed", "Karim", "Hassan"]
+    conflicts_2 = [
+        ("Ahmed", "Karim"),
+        ("Karim", "Hassan"),
+        ("Hassan", "Ahmed"),
+    ]
+    ok, team_a, team_b, msg = split_into_teams(people_2, conflicts_2)
+    print(f"Result: {msg}")
